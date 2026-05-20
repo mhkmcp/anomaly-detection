@@ -1,0 +1,7 @@
+streamlit>=1.28.0
+tensorflow==2.21.0
+numpy==2.4.4
+pandas==3.0.2
+scikit-learn==1.8.0
+matplotlib==3.10.9
+

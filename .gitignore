@@ -1,0 +1,19 @@
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Dataset
+UCI_HAR_Dataset/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+.ipynb_checkpoints/
+
+# VS Code
+.vscode/
+
+.env
