@@ -61,7 +61,7 @@ page = st.sidebar.radio(
 
 st.sidebar.markdown("---")
 st.sidebar.markdown("**Dataset:** UCI HAR")
-st.sidebar.markdown("**Normal:** Walking / Walking Upstairs / Walking Downstairs")
+st.sidebar.markdown("**Normal:** Walking variants")
 st.sidebar.markdown("**Anomaly:** Sitting / Standing / Laying")
 
 if st.session_state.trained:
@@ -117,37 +117,37 @@ Three layers of protection work together:
         """)
 
     st.markdown("---")
-    # st.markdown("### How the CAM System Works")
-    # s1, s2, s3 = st.columns(3)
-    # with s1:
-    #     st.info(
-    #         "**Step 1 — Fingerprint**\n\n"
-    #         "Extract **8 runtime features** from the MLP (input stats, activation "
-    #         "stats, softmax). Binarize into a **24-bit fingerprint** using "
-    #         "3-bit one-hot per feature."
-    #     )
-    # with s2:
-    #     st.info(
-    #         "**Step 2 — Enroll**\n\n"
-    #         "Store trusted fingerprints from **normal activity** inferences in a "
-    #         "Content Addressable Memory (CAM) store and a Bloom filter."
-    #     )
-    # with s3:
-    #     st.info(
-    #         "**Step 3 — Detect**\n\n"
-    #         "At runtime, compare the fingerprint against CAM using Hamming distance. "
-    #         "If distance exceeds the threshold → **anomaly flagged**."
-    #     )
+    st.markdown("### How the CAM System Works")
+    s1, s2, s3 = st.columns(3)
+    with s1:
+        st.info(
+            "**Step 1 — Fingerprint**\n\n"
+            "Extract **8 runtime features** from the MLP (input stats, activation "
+            "stats, softmax). Binarize into a **24-bit fingerprint** using "
+            "3-bit one-hot per feature."
+        )
+    with s2:
+        st.info(
+            "**Step 2 — Enroll**\n\n"
+            "Store trusted fingerprints from **normal activity** inferences in a "
+            "Content Addressable Memory (CAM) store and a Bloom filter."
+        )
+    with s3:
+        st.info(
+            "**Step 3 — Detect**\n\n"
+            "At runtime, compare the fingerprint against CAM using Hamming distance. "
+            "If distance exceeds the threshold → **anomaly flagged**."
+        )
 
-    # st.markdown("---")
-    # st.markdown("### How to Use?")
-    # u1, u2, u3 = st.columns(3)
-    # with u1:
-    #     st.info("**Step 1**\n\nGo to 🚀 **Train & Evaluate** and click *Train Model*.")
-    # with u2:
-    #     st.info("**Step 2**\n\nReview AUC, Hamming distribution, fingerprint heatmap, and model integrity results.")
-    # with u3:
-    #     st.info("**Step 3**\n\nGo to 🎯 **Live Demo** — inspect samples, paste custom sensor values, or run a batch test.")
+    st.markdown("---")
+    st.markdown("### How to Use?")
+    u1, u2, u3 = st.columns(3)
+    with u1:
+        st.info("**Step 1**\n\nGo to 🚀 **Train & Evaluate** and click *Train Model*.")
+    with u2:
+        st.info("**Step 2**\n\nReview AUC, Hamming distribution, fingerprint heatmap, and model integrity results.")
+    with u3:
+        st.info("**Step 3**\n\nGo to 🎯 **Live Demo** — inspect samples, paste custom sensor values, or run a batch test.")
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -191,7 +191,7 @@ elif page == "🚀 Train & Evaluate":
         prog.progress(18, text="Preprocessing done")
 
         # 3. Train EdgeMLP
-        log.write("🧠 Training EdgeMLP ...") # (561→128→64→6)…
+        log.write("🧠 Training EdgeMLP (561→128→64→6)…")
         model     = build_edge_mlp(input_dim=561, hidden1=128, hidden2=64, num_classes=6)
         model.compile(
             optimizer=tf.keras.optimizers.Adam(1e-3),
@@ -628,7 +628,19 @@ elif page == "🎯 Live Demo":
             st.session_state["custom_prefill"] = " ".join(
                 f"{v:.6f}" for v in X_test_raw[idx])
         elif _load_anomaly:
-            idx = int(np.where(np.array([int(y) for y in y_test]) == 6)[0][0])
+            # Find a Laying sample that the CAM system actually flags as anomaly
+            laying_detected = np.where(
+                (np.array([int(y) for y in y_test]) == 6) & (cam_flags == 1)
+            )[0]
+            if len(laying_detected) == 0:
+                # Fallback: any anomaly activity detected by CAM
+                laying_detected = np.where(
+                    np.isin(np.array([int(y) for y in y_test]), [4, 5, 6]) & (cam_flags == 1)
+                )[0]
+            if len(laying_detected) == 0:
+                # Last resort: first Laying sample regardless
+                laying_detected = np.where(np.array([int(y) for y in y_test]) == 6)[0]
+            idx = int(laying_detected[0])
             st.session_state["custom_prefill"] = " ".join(
                 f"{v:.6f}" for v in X_test_raw[idx])
         elif _load_clear:
