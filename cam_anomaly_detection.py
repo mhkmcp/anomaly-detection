@@ -114,7 +114,7 @@ def build_feature_extractor(model: Model) -> Model:
 
 
 def train_mlp(model: Model, X: np.ndarray, y: np.ndarray,
-              epochs: int = 50, batch_size: int = 256):
+              epochs: int = 100, batch_size: int = 256):
     model.compile(optimizer=Adam(1e-3),
                   loss="sparse_categorical_crossentropy",
                   metrics=["accuracy"])
@@ -427,7 +427,7 @@ def run_pipeline():
     # ── Train MLP on ALL activities ────────────────────────────────────────────
     print("\n[2/9] Training Edge MLP on ALL 6 activities (561→128→64→6) …")
     model = build_edge_mlp(input_dim=561, hidden1=128, hidden2=64, num_classes=6)
-    hist  = train_mlp(model, X_train_s, y_train, epochs=50)
+    hist  = train_mlp(model, X_train_s, y_train, epochs=100)
     h = hist.history
     print(f"  Best val accuracy: {max(h.get('val_accuracy', [0]))*100:.1f}%")
 

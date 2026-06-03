@@ -191,25 +191,25 @@ elif page == "🚀 Train & Evaluate":
         prog.progress(18, text="Preprocessing done")
 
         # 3. Train EdgeMLP
-        log.write("🧠 Training EdgeMLP (561→128→64→6)…")
+        log.write("🧠 Training MLP (561→128→64→6)…")
         model     = build_edge_mlp(input_dim=561, hidden1=128, hidden2=64, num_classes=6)
         model.compile(
             optimizer=tf.keras.optimizers.Adam(1e-3),
             loss="sparse_categorical_crossentropy",
             metrics=["accuracy"],
         )
-        epoch_bar = st.progress(0, text="Epoch 0 / 50")
+        epoch_bar = st.progress(0, text="Epoch 0 / 100")
 
         class _EpochProgress(tf.keras.callbacks.Callback):
             def on_epoch_end(self, epoch, logs=None):
                 epoch_bar.progress(
-                    min((epoch + 1) / 50, 1.0),
-                    text=f"Epoch {epoch+1}/50 — val_acc: {logs.get('val_accuracy', 0):.4f}",
+                    min((epoch + 1) / 100, 1.0),
+                    text=f"Epoch {epoch+1}/100 — val_acc: {logs.get('val_accuracy', 0):.4f}",
                 )
 
         hist = model.fit(
             X_train_s, y_train - 1,
-            epochs=50, batch_size=256, validation_split=0.15,
+            epochs=100, batch_size=256, validation_split=0.15,
             callbacks=[
                 keras_callbacks.EarlyStopping(
                     monitor="val_loss", patience=10, restore_best_weights=True),
@@ -222,7 +222,7 @@ elif page == "🚀 Train & Evaluate":
         epoch_bar.empty()
         logits_test = model.predict(X_test_s, verbose=0)
         test_acc    = (logits_test.argmax(axis=1) + 1 == y_test).mean()
-        prog.progress(50, text=f"EdgeMLP trained — test acc: {test_acc*100:.1f}%")
+        prog.progress(50, text=f"MLP trained — test acc: {test_acc*100:.1f}%")
 
         # 4. Extract runtime features
         log.write("📊 Extracting 8 runtime monitoring features…")
@@ -342,7 +342,7 @@ elif page == "🚀 Train & Evaluate":
 
         st.markdown("---")
         m1, m2, m3, m4, m5 = st.columns(5)
-        m1.metric("EdgeMLP Test Accuracy", f"{test_acc*100:.2f}%")
+        m1.metric("MLP Test Accuracy", f"{test_acc*100:.2f}%")
         m2.metric("CAM AUC",              f"{cam_auc:.4f}")
         m3.metric("Bloom Filter AUC",     f"{bloom_auc:.4f}")
         m4.metric("Unique CAM Patterns",  f"{n_uniq:,}")
@@ -377,12 +377,12 @@ elif page == "🚀 Train & Evaluate":
             h = hist.history
             ax1.plot(h["loss"],     label="Train Loss", color="#2196F3", lw=2)
             ax1.plot(h["val_loss"], label="Val Loss",   color="#FF9800", lw=2)
-            ax1.set_title("EdgeMLP Loss", fontsize=13, fontweight="bold")
+            ax1.set_title("MLP Loss", fontsize=13, fontweight="bold")
             ax1.set_xlabel("Epoch"); ax1.set_ylabel("Cross-Entropy")
             ax1.legend(); ax1.grid(True, alpha=0.3)
             ax2.plot(h.get("accuracy",     []), label="Train Acc", color="#4CAF50", lw=2)
             ax2.plot(h.get("val_accuracy", []), label="Val Acc",   color="#F44336", lw=2)
-            ax2.set_title("EdgeMLP Accuracy", fontsize=13, fontweight="bold")
+            ax2.set_title("MLP Accuracy", fontsize=13, fontweight="bold")
             ax2.set_xlabel("Epoch"); ax2.set_ylabel("Accuracy")
             ax2.legend(); ax2.grid(True, alpha=0.3)
             st.pyplot(fig); plt.close(fig)
